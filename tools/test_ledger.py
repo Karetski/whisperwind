@@ -123,8 +123,12 @@ class LedgerCheck(unittest.TestCase):
         self.assertEqual(ledger.check(self.root), ["docs/INDEX.md is stale; run: python3 tools/ledger.py index"])
 
     def test_given_an_oversized_file_when_checked_then_it_is_reported(self) -> None:
-        self.write("docs/product.md", "line\n" * (ledger.MAX_LINES + 1))
-        self.assertIn(f"docs/product.md is over {ledger.MAX_LINES} lines; split it", self.problems())
+        too_long = "line\n" * (ledger.MAX_LINES + 1)
+        for text in (too_long, too_long.rstrip("\n")):
+            self.write("docs/product.md", text)
+            self.assertIn(f"docs/product.md is over {ledger.MAX_LINES} lines; split it", self.problems())
+        self.write("docs/product.md", "line\n" * ledger.MAX_LINES)
+        self.assertEqual(self.problems(), [])
 
 
 if __name__ == "__main__":

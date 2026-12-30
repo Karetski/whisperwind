@@ -166,7 +166,7 @@ def load(root: Path) -> tuple[dict[str, Item], dict[str, str], list[str]]:
 def check(root: Path) -> list[str]:
     items, texts, problems = load(root)
     for rel, text in texts.items():
-        if text.count("\n") > MAX_LINES:
+        if len(text.splitlines()) > MAX_LINES:
             problems.append(f"{rel} is over {MAX_LINES} lines; split it")
         for ref in sorted(set(ID_RE.findall(strip_code(text))) - items.keys()):
             problems.append(f"{rel} refers to {ref}, which is not defined")
