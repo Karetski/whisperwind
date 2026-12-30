@@ -1,5 +1,8 @@
 """Behavior of the ledger check: python3 -m unittest discover -s tools"""
 
+import shutil
+import subprocess
+import sys
 import tempfile
 import textwrap
 import unittest
@@ -129,6 +132,18 @@ class LedgerCheck(unittest.TestCase):
             self.assertIn(f"docs/product.md is over {ledger.MAX_LINES} lines; split it", self.problems())
         self.write("docs/product.md", "line\n" * ledger.MAX_LINES)
         self.assertEqual(self.problems(), [])
+
+    def test_given_a_broken_ledger_when_the_command_runs_then_its_exit_status_says_so(self) -> None:
+        (self.root / "tools").mkdir()
+        shutil.copy(ledger.__file__, self.root / "tools/ledger.py")
+
+        def run(command: str) -> int:
+            return subprocess.run([sys.executable, "tools/ledger.py", command], cwd=self.root, stderr=subprocess.PIPE).returncode
+
+        self.assertEqual((run("index"), run("check")), (0, 0))
+        self.write("docs/product.md", "Depends on Q-042.\n")
+        self.assertEqual(run("check"), 1)
+        self.assertEqual(run("nonsense"), 2)
 
 
 if __name__ == "__main__":
