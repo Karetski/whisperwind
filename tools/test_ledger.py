@@ -57,6 +57,25 @@ class LedgerCheck(unittest.TestCase):
         self.write("docs/spec/cli.md", "### CLI-001 Exit codes\nstatus: specified  decided-by: ADR-0002\n")
         self.assertIn("docs/spec/cli.md: CLI-001 is specified but cites ADR-0002, which is not accepted", self.problems())
 
+    def test_given_several_cited_decisions_when_checked_then_each_must_be_accepted(self) -> None:
+        self.write("docs/adr/0002-second.md", ACCEPTED_ADR.replace("0001", "0002"))
+        self.write("docs/adr/0003-maybe.md", ACCEPTED_ADR.replace("0001", "0003").replace("accepted", "proposed"))
+        for cited in ("ADR-0001 ADR-0002", "ADR-0001, ADR-0002"):
+            with self.subTest(cited):
+                self.write("docs/spec/cli.md", f"### CLI-001 Exit codes\nstatus: verified  decided-by: {cited}  verify: tests/cli.py\n")
+                self.assertEqual(self.problems(), [])
+        for cited in ("ADR-0001 ADR-0003", "ADR-0001, ADR-0003"):
+            with self.subTest(cited):
+                self.write("docs/spec/cli.md", f"### CLI-001 Exit codes\nstatus: specified  decided-by: {cited}\n")
+                self.assertEqual(self.problems(), ["docs/spec/cli.md: CLI-001 is specified but cites ADR-0003, which is not accepted"])
+
+    def test_given_a_specified_requirement_citing_no_decision_when_checked_then_it_is_reported(self) -> None:
+        self.write("docs/principles.md", "### P-01 Attention first\nstatus: accepted\n")
+        for cited in ("", "  decided-by:", "  decided-by: P-01"):
+            with self.subTest(cited):
+                self.write("docs/spec/cli.md", f"### CLI-001 Exit codes\nstatus: specified{cited}\n")
+                self.assertEqual(self.problems(), ["docs/spec/cli.md: CLI-001 is specified but cites no decision"])
+
     def test_given_a_finished_hypothesis_without_a_result_when_checked_then_it_is_reported(self) -> None:
         self.write("experiments/H-001-server/README.md", "---\nid: H-001\ntitle: Server\nstatus: refuted\n---\n## Result\n\n## Evidence\n")
         self.assertIn("experiments/H-001-server/README.md: H-001 is refuted but its Result section is empty", self.problems())

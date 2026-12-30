@@ -34,7 +34,7 @@ SECTIONS = [
 REQ_PREFIXES = "ARCH|SDK|CLI|TUI|DM"
 ID_RE = re.compile(rf"\b(ADR-\d{{4}}|Q-\d{{3}}|H-\d{{3}}|P-\d{{2}}|(?:{REQ_PREFIXES})-\d{{3}})\b")
 HEADING_ITEM_RE = re.compile(rf"^#{{2,4}} (P-\d{{2}}|(?:{REQ_PREFIXES})-\d{{3}}) (.+)$")
-FIELD_RE = re.compile(r"([a-z][a-z-]*): (\S+)")
+FIELD_RE = re.compile(r"([a-z][a-z-]*): (.*?)(?=\s+[a-z][a-z-]*:|\s*$)")
 TERMINAL_HYPOTHESIS = {"confirmed", "refuted", "inconclusive"}
 NORMATIVE_REQ = {"specified", "implemented", "verified"}
 
@@ -126,9 +126,12 @@ def item_problems(item: Item, items: dict[str, Item]) -> list[str]:
     if item.kind == "H" and item.status in TERMINAL_HYPOTHESIS and not section(item.body, "Result"):
         problems.append(f"{where} is {item.status} but its Result section is empty")
     if item.kind == "REQ" and item.status in NORMATIVE_REQ:
-        decided_by = item.fields.get("decided-by")
-        if decided_by and items.get(str(decided_by), Item("", "", "")).status != "accepted":
-            problems.append(f"{where} is {item.status} but cites {decided_by}, which is not accepted")
+        cited = re.findall(r"\bADR-\d{4}\b", str(item.fields.get("decided-by", "")))
+        if not cited:
+            problems.append(f"{where} is {item.status} but cites no decision")
+        for adr in cited:
+            if adr not in items or items[adr].status != "accepted":
+                problems.append(f"{where} is {item.status} but cites {adr}, which is not accepted")
         if item.status == "verified" and "verify" not in item.fields:
             problems.append(f"{where} is verified but names no verify target")
     return problems
