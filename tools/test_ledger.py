@@ -102,6 +102,17 @@ class LedgerCheck(unittest.TestCase):
         self.write("docs/principles.md", "### P-01 Attention first\nstatus: maybe\n")
         self.assertIn("docs/principles.md: P-01 has status 'maybe'; expected one of accepted, candidate, retired", self.problems())
 
+    def test_given_an_item_file_without_front_matter_when_checked_then_it_is_reported(self) -> None:
+        for path in ("docs/adr/0002-second.md", "docs/questions/Q-001-shape.md", "experiments/H-001-server/README.md"):
+            with self.subTest(path):
+                self.write(path, "# No front matter\n")
+                self.assertEqual(self.problems(), [f"{path} has no id in its front matter"])
+                (self.root / path).unlink()
+
+    def test_given_an_item_heading_inside_a_code_block_when_checked_then_it_defines_nothing(self) -> None:
+        self.write("docs/spec/cli.md", "```\n### CLI-001 Example\nstatus: draft\n```\n\nSee CLI-001.\n")
+        self.assertEqual(self.problems(), ["docs/spec/cli.md refers to CLI-001, which is not defined"])
+
     def test_given_a_duplicate_id_when_checked_then_it_is_reported(self) -> None:
         self.write("docs/adr/0001-copy.md", ACCEPTED_ADR)
         self.assertTrue(any("ADR-0001 is also defined" in p for p in self.problems()))

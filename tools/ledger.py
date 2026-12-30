@@ -16,6 +16,7 @@ from pathlib import Path
 
 MAX_LINES = 300
 INDEX = Path("docs/INDEX.md")
+ONE_ITEM_FOLDERS = ("docs/adr/", "docs/questions/", "experiments/")
 
 STATUSES = {
     "ADR": {"proposed", "accepted", "rejected", "deprecated", "superseded"},
@@ -80,9 +81,12 @@ def split_front_matter(text: str) -> tuple[dict[str, object], str]:
     return fields, body
 
 
+def strip_code_blocks(text: str) -> str:
+    return re.sub(r"```.*?```", "", text, flags=re.S)
+
+
 def strip_code(text: str) -> str:
-    text = re.sub(r"```.*?```", "", text, flags=re.S)
-    return re.sub(r"`[^`\n]*`", "", text)
+    return re.sub(r"`[^`\n]*`", "", strip_code_blocks(text))
 
 
 def parse_file(path: Path, rel: str) -> tuple[list[Item], str]:
@@ -91,7 +95,7 @@ def parse_file(path: Path, rel: str) -> tuple[list[Item], str]:
     items = []
     if "id" in fields:
         items.append(Item(str(fields["id"]), str(fields.get("title", "")), rel, fields, body))
-    lines = body.splitlines()
+    lines = strip_code_blocks(body).splitlines()
     for n, line in enumerate(lines):
         match = HEADING_ITEM_RE.match(line)
         if match:
@@ -150,6 +154,8 @@ def load(root: Path) -> tuple[dict[str, Item], dict[str, str], list[str]]:
     for path in ledger_files(root):
         rel = path.relative_to(root).as_posix()
         found, texts[rel] = parse_file(path, rel)
+        if rel.startswith(ONE_ITEM_FOLDERS) and not any("id" in item.fields for item in found):
+            problems.append(f"{rel} has no id in its front matter")
         for item in found:
             if item.id in items:
                 problems.append(f"{rel}: {item.id} is also defined in {items[item.id].path}")
