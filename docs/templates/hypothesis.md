@@ -23,7 +23,7 @@ Measurable criteria, written before running.
 
 ## Result
 
-The verdict and what was measured. Empty until the status is terminal.
+<!-- The verdict and what was measured. Empty until the status is terminal. -->
 
 ## Evidence
 

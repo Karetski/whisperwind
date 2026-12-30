@@ -80,6 +80,14 @@ class LedgerCheck(unittest.TestCase):
         self.write("experiments/H-001-server/README.md", "---\nid: H-001\ntitle: Server\nstatus: refuted\n---\n## Result\n\n## Evidence\n")
         self.assertIn("experiments/H-001-server/README.md: H-001 is refuted but its Result section is empty", self.problems())
 
+    def test_given_an_unfilled_hypothesis_template_when_finished_then_its_result_is_reported(self) -> None:
+        template = (Path(__file__).resolve().parent.parent / "docs/templates/hypothesis.md").read_text(encoding="utf-8")
+        finished = template.replace("H-NNN", "H-001").replace("status: planned", "status: confirmed")
+        self.write("experiments/H-001-server/README.md", finished)
+        self.assertIn("experiments/H-001-server/README.md: H-001 is confirmed but its Result section is empty", self.problems())
+        self.write("experiments/H-001-server/README.md", finished.replace("## Result\n", "## Result\n\nIt held in 9 of 10 runs.\n"))
+        self.assertEqual(self.problems(), [])
+
     def test_given_an_unknown_status_when_checked_then_the_allowed_ones_are_listed(self) -> None:
         self.write("docs/principles.md", "### P-01 Attention first\nstatus: maybe\n")
         self.assertIn("docs/principles.md: P-01 has status 'maybe'; expected one of accepted, candidate, retired", self.problems())

@@ -102,6 +102,8 @@ def parse_file(path: Path, rel: str) -> tuple[list[Item], str]:
 
 
 def section(body: str, heading: str) -> str:
+    """The section's text without HTML comments, which hold a template's guidance."""
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     match = re.search(rf"^## {heading}\n(.*?)(?=^## |\Z)", body, flags=re.M | re.S)
     return match.group(1).strip() if match else ""
 
