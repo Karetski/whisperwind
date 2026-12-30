@@ -108,6 +108,10 @@ def section(body: str, heading: str) -> str:
     return match.group(1).strip() if match else ""
 
 
+def names_decision(item: Item, key: str) -> bool:
+    return re.fullmatch(r"ADR-\d{4}", str(item.fields.get(key, ""))) is not None
+
+
 def item_problems(item: Item, items: dict[str, Item]) -> list[str]:
     where = f"{item.path}: {item.id}"
     problems = []
@@ -121,10 +125,10 @@ def item_problems(item: Item, items: dict[str, Item]) -> list[str]:
         problems.append(f"{where} must live in a file named {item.id.removeprefix('ADR-')}-*.md")
     if item.kind in ("Q", "H") and not (name.startswith(item.id + "-") or Path(item.path).parent.name.startswith(item.id + "-")):
         problems.append(f"{where} must live in a file or directory named {item.id}-*")
-    if item.kind == "Q" and item.status == "answered" and not str(item.fields.get("answered-by", "")).startswith("ADR-"):
+    if item.kind == "Q" and item.status == "answered" and not names_decision(item, "answered-by"):
         problems.append(f"{where} is answered but has no answered-by ADR")
-    if item.kind == "ADR" and item.status == "superseded" and "superseded-by" not in item.fields:
-        problems.append(f"{where} is superseded but has no superseded-by")
+    if item.kind == "ADR" and item.status == "superseded" and not names_decision(item, "superseded-by"):
+        problems.append(f"{where} is superseded but has no superseded-by ADR")
     if item.kind == "H" and item.status in TERMINAL_HYPOTHESIS and not section(item.body, "Result"):
         problems.append(f"{where} is {item.status} but its Result section is empty")
     if item.kind == "REQ" and item.status in NORMATIVE_REQ:

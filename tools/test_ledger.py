@@ -52,6 +52,16 @@ class LedgerCheck(unittest.TestCase):
         self.write("docs/questions/Q-001-shape.md", "---\nid: Q-001\ntitle: Shape\nstatus: answered\n---\n")
         self.assertIn("docs/questions/Q-001-shape.md: Q-001 is answered but has no answered-by ADR", self.problems())
 
+    def test_given_an_answer_or_successor_that_names_no_decision_when_checked_then_it_is_reported(self) -> None:
+        for value in ("", "ADR-", "Q-001"):
+            with self.subTest(value):
+                self.write("docs/questions/Q-001-shape.md", f"---\nid: Q-001\ntitle: Shape\nstatus: answered\nanswered-by: {value}\n---\n")
+                self.write("docs/adr/0002-old.md", f"---\nid: ADR-0002\ntitle: Old\nstatus: superseded\nsuperseded-by: {value}\n---\n")
+                self.assertEqual(self.problems(), [
+                    "docs/adr/0002-old.md: ADR-0002 is superseded but has no superseded-by ADR",
+                    "docs/questions/Q-001-shape.md: Q-001 is answered but has no answered-by ADR",
+                ])
+
     def test_given_a_specified_requirement_citing_a_proposed_adr_when_checked_then_it_is_reported(self) -> None:
         self.write("docs/adr/0002-maybe.md", ACCEPTED_ADR.replace("0001", "0002").replace("accepted", "proposed"))
         self.write("docs/spec/cli.md", "### CLI-001 Exit codes\nstatus: specified  decided-by: ADR-0002\n")
